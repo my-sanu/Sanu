@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Heads or Tails — Indian Rupee Coin Flipper</title>
+  <style>
+    :root {
+      --bg-top: #0c121e;
+      --bg-mid: #121b2b;
+      --bg-felt: #0d1622;
+      --panel: rgba(20, 29, 46, 0.78);
+      --panel-border: rgba(255, 255, 255, 0.09);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f5c451;
+      --gold-soft: rgba(245, 196, 81, 0.16);
+      --silver: #cbd5e1;
+      --silver-soft: rgba(203, 213, 225, 0.15);
+      --accent: #eab308;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% 34%, rgba(245, 196, 81, 0.09) 0%, rgba(18, 27, 43, 0.25) 38%, rgba(8, 12, 20, 0.96) 80%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-felt) 100%);
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 100dvh;
+      padding: 14px 16px 18px;
+      gap: 12px;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: radial-gradient(#ffffff 0.7px, transparent 0.7px);
+      background-size: 5px 5px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand .sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: rgba(245, 196, 81, 0.35);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.muted {
+      color: var(--muted);
+    }
+
+    .result-area {
+      min-height: 46px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .result-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 1px solid var(--panel-border);
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .result-badge.heads {
+      color: #fde68a;
+      background: linear-gradient(135deg, rgba(245, 196, 81, 0.2), rgba(180, 120, 20, 0.14));
+      border-color: rgba(245, 196, 81, 0.45);
+      box-shadow: 0 6px 24px rgba(245, 196, 81, 0.14);
+    }
+
+    .result-badge.tails {
+      color: #e2e8f0;
+      background: linear-gradient(135deg, rgba(203, 213, 225, 0.2), rgba(100, 116, 139, 0.16));
+      border-color: rgba(203, 213, 225, 0.42);
+      box-shadow: 0 6px 24px rgba(148, 163, 184, 0.12);
+    }
+
+    .result-badge.flipping {
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .result-badge.pop {
+      animation: badgePop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes badgePop {
+      0% { transform: scale(0.86); }
+      60% { transform: scale(1.07); }
+      100% { transform: scale(1); }
+    }
+
+    .result-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .stage-wrap {
+      width: 100%;
+      height: 280px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1100px;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .stage-wrap:active {
+      cursor: grabbing;
+    }
+
+    .table-ring {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.008) 58%, transparent 72%);
+      border: 1px dashed rgba(255, 255, 255, 0.06);
+      transform: rotateX(68deg) translateZ(-70px);
+      pointer-events: none;
+    }
+
+    .coin-shadow {
+      position: absolute;
+      width: 174px;
+      height: 174px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.38) 52%, transparent 76%);
+      transform: translateY(72px) rotateX(72deg) scale(1);
+      filter: blur(8px);
+      pointer-events: none;
+      will-change: transform, opacity, filter;
+    }
+
+    .coin-rig {
+      position: relative;
+      width: 184px;
+      height: 184px;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .coin {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .coin-face,
+    .coin-slice {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .coin-slice {
+      backface-visibility: visible;
+      -webkit-backface-visibility: visible;
+      background:
+        repeating-conic-gradient(
+          from 0deg,
+          #9b7a2f 0deg 2deg,
+          #d4b059 2deg 4deg
+        );
+      box-shadow: inset 0 0 0 2px rgba(58, 42, 10, 0.65);
+      pointer-events: none;
+    }
+
+    .coin-face {
+      overflow: hidden;
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.45),
+        inset 0 -3px 6px rgba(45, 30, 5, 0.65);
+    }
+
+    .coin-face.heads {
+      transform: translateZ(5px);
+      background: radial-gradient(circle at 32% 28%, #f7e6a8 0%, #dfc06d 36%, #b8913a 74%, #8d6b20 100%);
+    }
+
+    .coin-face.tails {
+      transform: rotateY(180deg) translateZ(5px);
+      background: radial-gradient(circle at 32% 28%, #f7e6a8 0%, #dfc06d 36%, #b8913a 74%, #8d6b20 100%);
+    }
+
+    .coin-sheen {
+      position: absolute;
+      inset: -20%;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(
+        circle at var(--lx, 32%) var(--ly, 28%),
+        rgba(255, 255, 255, 0.42) 0%,
+        rgba(255, 255, 255, 0.14) 26%,
+        rgba(255, 255, 255, 0) 60%
+      );
+      mix-blend-mode: soft-light;
+    }
+
+    .coin-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .flick-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0.85;
+    }
+
+    .controls {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .flip-btn {
+      width: 100%;
+      height: 52px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f5c451 0%, #d99b26 100%);
+      color: #1c1303;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow:
+        0 10px 24px rgba(217, 155, 38, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+
+    .flip-btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+
+    .flip-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .flip-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .card {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .stat-val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub {
+      font-size: 0.66rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat.heads-stat .stat-val { color: #fde68a; }
+    .stat.tails-stat .stat-val { color: #cbd5e1; }
+
+    .ratio-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      display: flex;
+    }
+
+    .ratio-heads {
+      height: 100%;
+      background: linear-gradient(90deg, #eab308, #fde68a);
+      width: 50%;
+      transition: width 0.35s ease;
+    }
+
+    .ratio-tails {
+      height: 100%;
+      background: linear-gradient(90deg, #94a3b8, #e2e8f0);
+      width: 50%;
+      transition: width 0.35s ease;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .clear-btn:hover:not(:disabled) {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .clear-btn.confirming {
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.5);
+      background: rgba(248, 113, 113, 0.15);
+    }
+
+    .clear-btn:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+
+    .history-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      min-height: 30px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    }
+
+    .history-empty {
+      font-size: 0.76rem;
+      color: rgba(148, 163, 184, 0.7);
+      font-style: italic;
+    }
+
+    .token {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+      animation: tokenIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes tokenIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .token.H {
+      background: radial-gradient(circle at 30% 30%, #fde68a, #ca8a04);
+      color: #271a03;
+      border-color: rgba(254, 240, 138, 0.65);
+    }
+
+    .token.T {
+      background: radial-gradient(circle at 30% 30%, #f1f5f9, #64748b);
+      color: #0f172a;
+      border-color: rgba(226, 232, 240, 0.65);
+    }
+
+    .token.latest {
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <h1>
+          <span>₹5</span>
+          <span>Indian Rupee Toss</span>
+        </h1>
+        <div class="sub">Realistic 3D physics · Fair 50/50 RNG</div>
+      </div>
+      <div class="header-actions">
+        <button id="soundToggle" class="icon-btn" type="button" aria-pressed="true" title="Toggle metallic sound">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">Sound</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="result-area" aria-live="polite">
+      <div id="resultBadge" class="result-badge heads">
+        <span>HEADS</span>
+      </div>
+      <div id="resultSub" class="result-sub">Ashoka Lion Emblem · Tap or flick coin up</div>
+    </section>
+
+    <section id="stage" class="stage-wrap" aria-label="Interactive 3D Indian Rupee coin. Tap or swipe up to flip.">
+      <div class="table-ring"></div>
+      <div id="coinShadow" class="coin-shadow"></div>
+
+      <div id="coinRig" class="coin-rig">
+        <div id="coin" class="coin">
+          <div class="coin-face heads">
+            <svg class="coin-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="goldBaseH" cx="35%" cy="30%" r="72%">
+                  <stop offset="0%" stop-color="#faecae" />
+                  <stop offset="40%" stop-color="#dfc06d" />
+                  <stop offset="78%" stop-color="#b58d35" />
+                  <stop offset="100%" stop-color="#7c5d19" />
+                </radialGradient>
+                <linearGradient id="reliefH" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fff4c4" />
+                  <stop offset="55%" stop-color="#c9a145" />
+                  <stop offset="100%" stop-color="#6b4e13" />
+                </linearGradient>
+                <filter id="embossH" x="-10%" y="-10%" width="120%" height="120%">
+                  <feDropShadow dx="0.8" dy="1.2" stdDeviation="0.8" flood-color="#3f2b06" flood-opacity="0.65" />
+                </filter>
+              </defs>
+
+              <circle cx="100" cy="100" r="98" fill="url(#goldBaseH)" />
+              <circle cx="100" cy="100" r="91" fill="none" stroke="#6c4f13" stroke-width="1.4" opacity="0.7" />
+              <circle cx="100" cy="100" r="89.5" fill="none" stroke="#fff3c4" stroke-width="0.9" opacity="0.55" />
+
+              <circle cx="100" cy="100" r="84" fill="none" stroke="#5c410d" stroke-width="2.2" stroke-dasharray="1.6 4.4" opacity="0.75" />
+
+              <path id="arcLeft" d="M 38 122 A 66 66 0 0 1 38 78" fill="none" />
+              <path id="arcRight" d="M 162 78 A 66 66 0 0 1 162 122" fill="none" />
+              <text fill="#52390a" font-size="13" font-weight="800" letter-spacing="1.5" text-anchor="middle" filter="url(#embossH)">
+                <textPath href="#arcLeft" startOffset="50%">भारत</textPath>
+              </text>
+              <text fill="#52390a" font-size="11.5" font-weight="800" letter-spacing="2" text-anchor="middle" filter="url(#embossH)">
+                <textPath href="#arcRight" startOffset="50%">INDIA</textPath>
+              </text>
+
+              <g filter="url(#embossH)" fill="url(#reliefH)" stroke="#4f3708" stroke-width="0.9" stroke-linejoin="round">
+                <path d="M90 54 C90 42, 110 42, 110 54 C113 61, 111 72, 108 77 L107 95 L93 95 L92 77 C89 72, 87 61, 90 54 Z" />
+                <circle cx="96" cy="54" r="1.4" fill="#4f3708" />
+                <circle cx="104" cy="54" r="1.4" fill="#4f3708" />
+                <path d="M96 60 Q100 63 104 60" fill="none" stroke="#4f3708" stroke-width="1.1" />
+                <path d="M93 66 Q100 69 107 66 M94 72 Q100 75 106 72 M94 78 Q100 81 106 78" fill="none" stroke="#61440c" stroke-width="0.9" />
+
+                <path d="M74 62 C71 53, 81 48, 88 55 L91 74 L89 95 L79 95 L79 77 C74 74, 72 67, 74 62 Z" />
+                <circle cx="78" cy="60" r="1.1" fill="#4f3708" />
+                <path d="M78 68 Q83 70 87 68 M79 74 Q84 76 88 74" fill="none" stroke="#61440c" stroke-width="0.8" />
+
+                <path d="M126 62 C129 53, 119 48, 112 55 L109 74 L111 95 L121 95 L121 77 C126 74, 128 67, 126 62 Z" />
+                <circle cx="122" cy="60" r="1.1" fill="#4f3708" />
+                <path d="M113 68 Q117 70 122 68 M112 74 Q116 76 121 74" fill="none" stroke="#61440c" stroke-width="0.8" />
+
+                <rect x="74" y="96" width="52" height="14" rx="2.5" />
+                <line x1="74" y1="99.5" x2="126" y2="99.5" stroke="#5b400b" stroke-width="0.8" />
+                <line x1="74" y1="106.5" x2="126" y2="106.5" stroke="#5b400b" stroke-width="0.8" />
+
+                <circle cx="100" cy="103" r="4.6" fill="#d9b45a" stroke="#4a3307" stroke-width="0.9" />
+                <circle cx="100" cy="103" r="1.1" fill="#4a3307" />
+                <path d="M100 98.5 L100 107.5 M95.5 103 L104.5 103 M96.8 99.8 L103.2 106.2 M103.2 99.8 L96.8 106.2" stroke="#4a3307" stroke-width="0.6" />
+
+                <ellipse cx="83" cy="103" rx="4.2" ry="2.5" fill="#7c5b16" opacity="0.7" />
+                <ellipse cx="117" cy="103" rx="4.2" ry="2.5" fill="#7c5b16" opacity="0.7" />
+
+                <path d="M77 111 L123 111 C127 118, 129 124, 126 127 L74 127 C71 124, 73 118, 77 111 Z" />
+                <path d="M84 111 L82 127 M92 111 L91 127 M100 111 L100 127 M108 111 L109 127 M116 111 L118 127" stroke="#5e430b" stroke-width="0.85" />
+                <rect x="70" y="127" width="60" height="4" rx="2" />
+              </g>
+
+              <text x="100" y="147" fill="#4d3507" font-size="11.5" font-weight="800" text-anchor="middle" filter="url(#embossH)">सत्यमेव जयते</text>
+              <text x="100" y="162" fill="#5e420b" font-size="8" font-weight="700" letter-spacing="2.2" text-anchor="middle" opacity="0.82">HEADS</text>
+            </svg>
+            <div class="coin-sheen"></div>
+          </div>
+
+          <div class="coin-face tails">
+            <svg class="coin-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="goldBaseT" cx="35%" cy="30%" r="72%">
+                  <stop offset="0%" stop-color="#faecae" />
+                  <stop offset="40%" stop-color="#dfc06d" />
+                  <stop offset="78%" stop-color="#b58d35" />
+                  <stop offset="100%" stop-color="#7c5d19" />
+                </radialGradient>
+                <linearGradient id="reliefT" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fff6cc" />
+                  <stop offset="50%" stop-color="#d2aa4e" />
+                  <stop offset="100%" stop-color="#694d12" />
+                </linearGradient>
+                <filter id="embossT" x="-10%" y="-10%" width="120%" height="120%">
+                  <feDropShadow dx="0.8" dy="1.2" stdDeviation="0.8" flood-color="#3f2b06" flood-opacity="0.65" />
+                </filter>
+              </defs>
+
+              <circle cx="100" cy="100" r="98" fill="url(#goldBaseT)" />
+              <circle cx="100" cy="100" r="91" fill="none" stroke="#6c4f13" stroke-width="1.4" opacity="0.7" />
+              <circle cx="100" cy="100" r="89.5" fill="none" stroke="#fff3c4" stroke-width="0.9" opacity="0.55" />
+
+              <circle cx="100" cy="100" r="84" fill="none" stroke="#5c410d" stroke-width="2.2" stroke-dasharray="1.6 4.4" opacity="0.75" />
+
+              <path id="topArcT" d="M 40 82 A 63 63 0 0 1 160 82" fill="none" />
+              <text fill="#52390a" font-size="10.5" font-weight="800" letter-spacing="2" text-anchor="middle" filter="url(#embossT)">
+                <textPath href="#topArcT" startOffset="50%">RUPEES · रुपये</textPath>
+              </text>
+
+              <g filter="url(#embossT)" fill="none" stroke="#5a3f0c" stroke-width="1.6" stroke-linecap="round">
+                <path d="M56 140 Q38 106 54 68" />
+                <ellipse cx="47" cy="118" rx="4.5" ry="2.2" transform="rotate(-35 47 118)" fill="url(#reliefT)" />
+                <ellipse cx="44" cy="104" rx="4.5" ry="2.2" transform="rotate(-25 44 104)" fill="url(#reliefT)" />
+                <ellipse cx="45" cy="90" rx="4.5" ry="2.2" transform="rotate(-12 45 90)" fill="url(#reliefT)" />
+                <ellipse cx="50" cy="77" rx="4.2" ry="2.1" transform="rotate(10 50 77)" fill="url(#reliefT)" />
+                <ellipse cx="54" cy="112" rx="4" ry="2" transform="rotate(28 54 112)" fill="url(#reliefT)" />
+                <ellipse cx="51" cy="98" rx="4" ry="2" transform="rotate(32 51 98)" fill="url(#reliefT)" />
+
+                <path d="M144 140 Q162 106 146 68" />
+                <ellipse cx="153" cy="118" rx="4.5" ry="2.2" transform="rotate(35 153 118)" fill="url(#reliefT)" />
+                <ellipse cx="156" cy="104" rx="4.5" ry="2.2" transform="rotate(25 156 104)" fill="url(#reliefT)" />
+                <ellipse cx="155" cy="90" rx="4.5" ry="2.2" transform="rotate(12 155 90)" fill="url(#reliefT)" />
+                <ellipse cx="150" cy="77" rx="4.2" ry="2.1" transform="rotate(-10 150 77)" fill="url(#reliefT)" />
+                <ellipse cx="146" cy="112" rx="4" ry="2" transform="rotate(-28 146 112)" fill="url(#reliefT)" />
+                <ellipse cx="149" cy="98" rx="4" ry="2" transform="rotate(-32 149 98)" fill="url(#reliefT)" />
+              </g>
+
+              <g filter="url(#embossT)">
+                <text x="100" y="114" fill="url(#reliefT)" stroke="#4d3507" stroke-width="1.2" font-size="60" font-weight="900" text-anchor="middle" font-family="Georgia, serif">₹5</text>
+              </g>
+
+              <text x="100" y="142" fill="#4f3708" font-size="12.5" font-weight="800" letter-spacing="1.8" text-anchor="middle" filter="url(#embossT)">2026</text>
+              <polygon points="100,148 103,151 100,154 97,151" fill="#52390a" opacity="0.85" />
+              <text x="100" y="166" fill="#5e420b" font-size="8" font-weight="700" letter-spacing="2.2" text-anchor="middle" opacity="0.82">TAILS</text>
+            </svg>
+            <div class="coin-sheen"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="flick-hint">
+      <span>👆 Tap coin, swipe up to flick, or press Flip</span>
+    </div>
+
+    <section class="controls">
+      <button id="flipBtn" class="flip-btn" type="button">Flip Coin</button>
+
+      <div class="card">
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">Flips</span>
+            <span id="statTotal" class="stat-val">0</span>
+            <span class="stat-sub">total</span>
+          </div>
+          <div class="stat heads-stat">
+            <span class="stat-label">Heads</span>
+            <span id="statHeads" class="stat-val">0</span>
+            <span id="statHeadsPct" class="stat-sub">0%</span>
+          </div>
+          <div class="stat tails-stat">
+            <span class="stat-label">Tails</span>
+            <span id="statTails" class="stat-val">0</span>
+            <span id="statTailsPct" class="stat-sub">0%</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Streak</span>
+            <span id="statStreak" class="stat-val">0</span>
+            <span id="statBest" class="stat-sub">best 0</span>
+          </div>
+        </div>
+
+        <div class="ratio-bar" aria-hidden="true">
+          <div id="ratioHeads" class="ratio-heads"></div>
+          <div id="ratioTails" class="ratio-tails"></div>
+        </div>
+
+        <div class="history-head">
+          <span>Flip History (latest first)</span>
+          <button id="clearBtn" class="clear-btn" type="button" disabled>Clear</button>
+        </div>
+        <div id="historyList" class="history-list">
+          <span class="history-empty">No flips yet — toss the ₹5 coin!</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      const coinRig = document.getElementById('coinRig');
+      const coin = document.getElementById('coin');
+      const coinShadow = document.getElementById('coinShadow');
+      const flipBtn = document.getElementById('flipBtn');
+      const soundToggle = document.getElementById('soundToggle');
+      const soundIcon = document.getElementById('soundIcon');
+      const soundLabel = document.getElementById('soundLabel');
+      const resultBadge = document.getElementById('resultBadge');
+      const resultSub = document.getElementById('resultSub');
+
+      const statTotal = document.getElementById('statTotal');
+      const statHeads = document.getElementById('statHeads');
+      const statHeadsPct = document.getElementById('statHeadsPct');
+      const statTails = document.getElementById('statTails');
+      const statTailsPct = document.getElementById('statTailsPct');
+      const statStreak = document.getElementById('statStreak');
+      const statBest = document.getElementById('statBest');
+      const ratioHeads = document.getElementById('ratioHeads');
+      const ratioTails = document.getElementById('ratioTails');
+      const historyList = document.getElementById('historyList');
+      const clearBtn = document.getElementById('clearBtn');
+
+      const SLICE_COUNT = 13;
+      const HALF_THICK = 4.6;
+      const headsFace = coin.querySelector('.coin-face.heads');
+      for (let i = 0; i < SLICE_COUNT; i++) {
+        const slice = document.createElement('div');
+        slice.className = 'coin-slice';
+        const z = -HALF_THICK + (i / (SLICE_COUNT - 1)) * (HALF_THICK * 2);
+        const shade = 0.8 + 0.2 * Math.sin((i / (SLICE_COUNT - 1)) * Math.PI);
+        slice.style.transform = `translateZ(${z.toFixed(2)}px)`;
+        slice.style.filter = `brightness(${shade.toFixed(2)})`;
+        coin.insertBefore(slice, headsFace);
+      }
+
+      const STORAGE_KEY = 'rupee_coin_flip_history_v1';
+      let history = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        if (Array.isArray(saved)) {
+          history = saved.filter(x => x === 'H' || x === 'T').slice(0, 100);
+        }
+      } catch (_) {}
+
+      let soundEnabled = true;
+      let audioCtx = null;
+      let isFlipping = false;
+      let currentSide = history.length ? history[0] : 'H';
+
+      let restTiltX = 14;
+      let restTiltY = -6;
+      let currentRx = restTiltX;
+      let currentRy = currentSide === 'H' ? restTiltY : 180 + restTiltY;
+      let currentRz = 0;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playCoinLaunchSound(power = 1) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const clickLen = Math.floor(ctx.sampleRate * 0.018);
+        const clickBuf = ctx.createBuffer(1, clickLen, ctx.sampleRate);
+        const data = clickBuf.getChannelData(0);
+        for (let i = 0; i < clickLen; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (clickLen * 0.25));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = clickBuf;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 1800;
+        const clickGain = ctx.createGain();
+        clickGain.gain.setValueAtTime(0.18 * power, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+        noise.connect(hp).connect(clickGain).connect(ctx.destination);
+        noise.start(now);
+
+        const base = 3050 + (Math.random() * 140 - 70);
+        const ratios = [1, 1.58, 2.34, 3.12];
+        const gains = [0.11, 0.07, 0.045, 0.025];
+        ratios.forEach((r, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(base * r, now);
+          g.gain.setValueAtTime(gains[idx] * Math.min(1.2, power), now);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + (0.48 - idx * 0.07));
+          osc.connect(g).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.52);
+        });
+      }
+
+      function playCoinLandSound() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const taps = [
+          { t: 0, vol: 0.2, pitch: 1850 },
+          { t: 0.068, vol: 0.11, pitch: 2150 },
+          { t: 0.12, vol: 0.055, pitch: 2450 },
+          { t: 0.158, vol: 0.025, pitch: 2700 }
+        ];
+
+        taps.forEach(({ t, vol, pitch }) => {
+          const start = now + t;
+          const thud = ctx.createOscillator();
+          const thudG = ctx.createGain();
+          thud.type = 'triangle';
+          thud.frequency.setValueAtTime(160, start);
+          thud.frequency.exponentialRampToValueAtTime(55, start + 0.045);
+          thudG.gain.setValueAtTime(vol * 0.9, start);
+          thudG.gain.exponentialRampToValueAtTime(0.001, start + 0.05);
+          thud.connect(thudG).connect(ctx.destination);
+          thud.start(start);
+          thud.stop(start + 0.055);
+
+          [1, 1.82].forEach((mult, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(pitch * mult, start);
+            g.gain.setValueAtTime(vol * (i === 0 ? 0.35 : 0.18), start);
+            g.gain.exponentialRampToValueAtTime(0.0005, start + 0.09);
+            osc.connect(g).connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.1);
+          });
+        });
+      }
+
+      function buzz(pattern) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(pattern); } catch (_) {}
+        }
+      }
+
+      function secureFairSide() {
+        if (window.crypto && window.crypto.getRandomValues) {
+          const arr = new Uint32Array(1);
+          window.crypto.getRandomValues(arr);
+          return (arr[0] & 1) === 0 ? 'H' : 'T';
+        }
+        return Math.random() < 0.5 ? 'H' : 'T';
+      }
+
+      function applyCoinTransform(rx, ry, rz, heightPx, scaleBoost = 1) {
+        const liftY = -heightPx * 0.72;
+        const liftZ = heightPx * 0.95;
+        coinRig.style.transform = `translate3d(0px, ${liftY.toFixed(2)}px, ${liftZ.toFixed(2)}px) scale(${scaleBoost.toFixed(3)})`;
+        coin.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
+
+        const hNorm = Math.min(1, Math.max(0, heightPx / 220));
+        const shadowScale = 1 - hNorm * 0.42;
+        const shadowOpacity = 0.72 - hNorm * 0.42;
+        const shadowBlur = 8 + hNorm * 14;
+        const tiltCompress = 0.32 + 0.18 * Math.abs(Math.cos((rx * Math.PI) / 180));
+        coinShadow.style.transform = `translateY(${(72 + hNorm * 18).toFixed(1)}px) scale(${shadowScale.toFixed(3)}, ${(shadowScale * tiltCompress).toFixed(3)})`;
+        coinShadow.style.opacity = shadowOpacity.toFixed(3);
+        coinShadow.style.filter = `blur(${shadowBlur.toFixed(1)}px)`;
+
+        const radY = (ry * Math.PI) / 180;
+        const radX = (rx * Math.PI) / 180;
+        const lx = 50 + Math.sin(radY) * 32;
+        const ly = 42 - Math.sin(radX) * 28;
+        coin.style.setProperty('--lx', `${lx.toFixed(1)}%`);
+        coin.style.setProperty('--ly', `${ly.toFixed(1)}%`);
+      }
+
+      applyCoinTransform(currentRx, currentRy, currentRz, 0, 1);
+
+      function flipCoin(flickStrength = 1) {
+        if (isFlipping) return;
+        isFlipping = true;
+        flipBtn.disabled = true;
+
+        const outcome = secureFairSide();
+        const power = Math.min(1.45, Math.max(0.85, flickStrength));
+
+        resultBadge.className = 'result-badge flipping';
+        resultBadge.innerHTML = '<span>FLIPPING…</span>';
+        resultSub.textContent = 'Coin in the air';
+
+        playCoinLaunchSound(power);
+        buzz(14);
+
+        const duration = 1280 + power * 260 + Math.random() * 140;
+        const peakHeight = 165 * power + Math.random() * 25;
+
+        const startRx = currentRx % 360;
+        const startRy = currentRy % 360;
+        const startRz = currentRz % 360;
+
+        const fullFlipsX = (5 + Math.floor(Math.random() * 3)) * 360;
+        const targetFaceY = outcome === 'H' ? restTiltY : 180 + restTiltY;
+        const extraSpinsY = (Math.random() < 0.5 ? 1 : -1) * (1 + Math.floor(Math.random() * 2)) * 360;
+
+        const targetRx = restTiltX + fullFlipsX;
+        const targetRy = targetFaceY + extraSpinsY;
+        const targetRz = (Math.random() * 24 - 12);
+
+        const wobbleFreq = 6 + Math.random() * 4;
+        const wobbleAmp = 10 + Math.random() * 8;
+
+        const startTime = performance.now();
+        let landedSoundPlayed = false;
+
+        function easeOutCubic(t) {
+          return 1 - Math.pow(1 - t, 3);
+        }
+
+        function tick(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / duration);
+
+          let height = 0;
+          if (t < 0.84) {
+            const ft = t / 0.84;
+            height = peakHeight * 4 * ft * (1 - ft);
+          } else {
+            if (!landedSoundPlayed) {
+              landedSoundPlayed = true;
+              playCoinLandSound();
+              buzz([22, 26, 12]);
+            }
+            const bt = (t - 0.84) / 0.16;
+            height = Math.abs(Math.sin(bt * Math.PI * 2)) * (1 - bt) * 14;
+          }
+
+          const spinProgress = t < 0.86 ? easeOutCubic(t / 0.86) : 1;
+          const settleWobble = t >= 0.84
+            ? Math.sin(((t - 0.84) / 0.16) * Math.PI * 3.5) * (1 - (t - 0.84) / 0.16) * 7
+            : Math.sin(t * Math.PI * wobbleFreq) * Math.sin(t * Math.PI) * wobbleAmp;
+
+          const rx = startRx + (targetRx - startRx) * spinProgress + settleWobble;
+          const ry = startRy + (targetRy - startRy) * spinProgress + settleWobble * 0.45;
+          const rz = startRz + (targetRz - startRz) * spinProgress;
+
+          const scale = 1 + (height / peakHeight) * 0.16;
+          applyCoinTransform(rx, ry, rz, height, scale);
+
+          if (t < 1) {
+            requestAnimationFrame(tick);
+          } else {
+            currentRx = restTiltX;
+            currentRy = targetFaceY;
+            currentRz = targetRz;
+            applyCoinTransform(currentRx, currentRy, currentRz, 0, 1);
+
+            currentSide = outcome;
+            isFlipping = false;
+            flipBtn.disabled = false;
+            recordFlip(outcome);
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      function recordFlip(side) {
+        history.unshift(side);
+        if (history.length > 100) history.pop();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        } catch (_) {}
+
+        showResult(side, true);
+        renderStats();
+      }
+
+      function showResult(side, animate = false) {
+        resultBadge.className = `result-badge ${side === 'H' ? 'heads' : 'tails'}${animate ? ' pop' : ''}`;
+        if (side === 'H') {
+          resultBadge.innerHTML = '<span>HEADS</span>';
+          resultSub.textContent = 'Ashoka Lion Emblem · Satyameva Jayate';
+        } else {
+          resultBadge.innerHTML = '<span>TAILS</span>';
+          resultSub.textContent = '₹5 Denomination · Grain Wreath';
+        }
+      }
+
+      function renderStats() {
+        const total = history.length;
+        let heads = 0;
+        let tails = 0;
+        for (const h of history) {
+          if (h === 'H') heads++;
+          else tails++;
+        }
+
+        let streak = 0;
+        let streakSide = '';
+        if (total > 0) {
+          streakSide = history[0];
+          for (const h of history) {
+            if (h === streakSide) streak++;
+            else break;
+          }
+        }
+
+        let best = 0;
+        let run = 0;
+        let prev = '';
+        for (const h of history) {
+          if (h === prev) run++;
+          else {
+            run = 1;
+            prev = h;
+          }
+          if (run > best) best = run;
+        }
+
+        const hPct = total ? Math.round((heads / total) * 100) : 0;
+        const tPct = total ? 100 - hPct : 0;
+
+        statTotal.textContent = total;
+        statHeads.textContent = heads;
+        statHeadsPct.textContent = `${hPct}%`;
+        statTails.textContent = tails;
+        statTailsPct.textContent = `${tPct}%`;
+        statStreak.textContent = total ? `${streak}${streakSide}` : '0';
+        statBest.textContent = `best ${best}`;
+
+        ratioHeads.style.width = total ? `${(heads / total) * 100}%` : '50%';
+        ratioTails.style.width = total ? `${(tails / total) * 100}%` : '50%';
+
+        clearBtn.disabled = total === 0;
+        resetClearConfirm();
+
+        if (total === 0) {
+          historyList.innerHTML = '<span class="history-empty">No flips yet — toss the ₹5 coin!</span>';
+        } else {
+          const frag = document.createDocumentFragment();
+          history.slice(0, 30).forEach((item, idx) => {
+            const el = document.createElement('span');
+            el.className = `token ${item}${idx === 0 ? ' latest' : ''}`;
+            el.textContent = item;
+            el.title = item === 'H' ? 'Heads' : 'Tails';
+            frag.appendChild(el);
+          });
+          historyList.innerHTML = '';
+          historyList.appendChild(frag);
+        }
+      }
+
+      let clearTimer = null;
+      function resetClearConfirm() {
+        clearBtn.classList.remove('confirming');
+        clearBtn.textContent = 'Clear';
+        if (clearTimer) {
+          clearTimeout(clearTimer);
+          clearTimer = null;
+        }
+      }
+
+      clearBtn.addEventListener('click', () => {
+        if (!history.length) return;
+        if (!clearBtn.classList.contains('confirming')) {
+          clearBtn.classList.add('confirming');
+          clearBtn.textContent = 'Confirm?';
+          clearTimer = setTimeout(resetClearConfirm, 2600);
+          return;
+        }
+        history = [];
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        renderStats();
+        resultSub.textContent = 'History cleared · Tap or flick coin up';
+      });
+
+      soundToggle.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundToggle.classList.toggle('muted', !soundEnabled);
+        soundToggle.setAttribute('aria-pressed', String(soundEnabled));
+        soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+        soundLabel.textContent = soundEnabled ? 'Sound' : 'Muted';
+        if (soundEnabled) ensureAudio();
+      });
+
+      flipBtn.addEventListener('click', () => flipCoin(1));
+
+      let pointerDown = false;
+      let startY = 0;
+      let startTime = 0;
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (isFlipping) return;
+        pointerDown = true;
+        startY = e.clientY;
+        startTime = performance.now();
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (isFlipping) return;
+        const rect = stage.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+        const tiltX = restTiltX - ny * 12;
+        const tiltY = (currentSide === 'H' ? restTiltY : 180 + restTiltY) + nx * 14;
+        applyCoinTransform(tiltX, tiltY, currentRz, 0, 1);
+      });
+
+      stage.addEventListener('pointerup', (e) => {
+        if (!pointerDown) return;
+        pointerDown = false;
+        const dy = startY - e.clientY;
+        const dt = Math.max(16, performance.now() - startTime);
+
+        if (dy > 24) {
+          const velocity = dy / dt;
+          const strength = 0.92 + Math.min(0.5, velocity * 0.35);
+          flipCoin(strength);
+        } else if (Math.abs(dy) < 12) {
+          flipCoin(1);
+        } else {
+          applyCoinTransform(currentRx, currentRy, currentRz, 0, 1);
+        }
+      });
+
+      stage.addEventListener('pointercancel', () => {
+        pointerDown = false;
+        if (!isFlipping) {
+          applyCoinTransform(currentRx, currentRy, currentRz, 0, 1);
+        }
+      });
+
+      stage.addEventListener('pointerleave', () => {
+        if (!isFlipping && !pointerDown) {
+          applyCoinTransform(currentRx, currentRy, currentRz, 0, 1);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && document.activeElement !== clearBtn && document.activeElement !== soundToggle) {
+          e.preventDefault();
+          flipCoin(1);
+        }
+      });
+
+      showResult(currentSide, false);
+      renderStats();
+    })();
+  </script>
+</body>
+</html>
